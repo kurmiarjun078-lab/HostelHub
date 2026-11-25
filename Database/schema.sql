@@ -88,7 +88,7 @@ CREATE TABLE dbo.Complaints (
     ComplaintId   INT IDENTITY(1,1) PRIMARY KEY,
     StudentId     INT NOT NULL
         CONSTRAINT FK_Complaints_Students FOREIGN KEY REFERENCES dbo.Students(StudentId),
-    Category      NVARCHAR(30)   NOT NULL,
+    Category      NVARCHAR(30)   NOT NULL,   -- Electrical, Plumbing, Carpentry, Cleaning, Internet, Other
     Subject       NVARCHAR(150)  NOT NULL,
     Description   NVARCHAR(1000) NULL,
     Status        NVARCHAR(20)   NOT NULL DEFAULT 'Pending',
@@ -146,7 +146,7 @@ IF OBJECT_ID('dbo.Notices', 'U') IS NULL
 CREATE TABLE dbo.Notices (
     NoticeId        INT IDENTITY(1,1) PRIMARY KEY,
     Title           NVARCHAR(150) NOT NULL,
-    Category        NVARCHAR(30)  NOT NULL,
+    Category        NVARCHAR(30)  NOT NULL,   -- General, Mess, Maintenance, Events, Important
     Content         NVARCHAR(MAX) NOT NULL,
     TargetAudience  NVARCHAR(50)  NOT NULL DEFAULT 'All Students',
     Status          NVARCHAR(20)  NOT NULL DEFAULT 'Published',
@@ -172,7 +172,7 @@ CREATE TABLE dbo.Fees (
     FeeId        INT IDENTITY(1,1) PRIMARY KEY,
     StudentId    INT NOT NULL
         CONSTRAINT FK_Fees_Students FOREIGN KEY REFERENCES dbo.Students(StudentId),
-    Description  NVARCHAR(100) NOT NULL,
+    Description  NVARCHAR(100) NOT NULL,     -- jaise: Semester 5 Hostel Fee
     Amount       DECIMAL(10, 2) NOT NULL,
     DueDate      DATE NULL,
     PaidOn       DATE NULL,
@@ -211,8 +211,21 @@ CREATE TABLE dbo.RoomChangeRequests (
 );
 GO
 
+/* ---------- CONTACT MESSAGES ---------- */
+IF OBJECT_ID('dbo.ContactMessages', 'U') IS NULL
+CREATE TABLE dbo.ContactMessages (
+    MessageId  INT IDENTITY(1,1) PRIMARY KEY,
+    FullName   NVARCHAR(100) NOT NULL,
+    Email      NVARCHAR(150) NOT NULL,
+    Subject    NVARCHAR(200) NOT NULL,
+    Message    NVARCHAR(MAX) NOT NULL,
+    CreatedAt  DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+);
+GO
+
 /* ---------- STARTER DATA (sirf tab jab table khali ho) ---------- */
 
+-- 45 rooms: 3 blocks x 3 floors x 5 rooms, har room mein 4 beds
 IF NOT EXISTS (SELECT 1 FROM dbo.Rooms)
 INSERT INTO dbo.Rooms (Block, RoomNumber, [Floor], Capacity)
 SELECT b.Block, CAST(f.Fl * 100 + r.N AS NVARCHAR(10)), f.Fl, 4
@@ -221,6 +234,7 @@ CROSS JOIN (VALUES (1), (2), (3)) f(Fl)
 CROSS JOIN (VALUES (1), (2), (3), (4), (5)) r(N);
 GO
 
+-- Weekly mess menu
 IF NOT EXISTS (SELECT 1 FROM dbo.MessMenu)
 INSERT INTO dbo.MessMenu (DayName, Breakfast, Lunch, Dinner) VALUES
 ('Monday',    'Poha, Jalebi, Milk',            'Kadhi Pakora, Rice, Roti, Salad',    'Aloo Gobi, Dal Makhani, Roti, Rice'),
