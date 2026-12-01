@@ -65,7 +65,7 @@ namespace HostelHub.Account
             catch (Exception ex)
             {
                 // Abhi debugging ke liye, baad mein hata denge
-                ShowError("Login failed: " + ex.Message);
+                ShowError("Login failed: " + (DbInitializer.IsReady ? ex.Message : "Database is not ready - " + DbInitializer.LastError));
             }
         }
 

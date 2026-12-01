@@ -103,7 +103,7 @@
                     TextMode="Number" Text="4" />
             </div>
             <div>
-                <label for="<%= txtOccupied.ClientID %>">Occupied Beds</label>
+                <label for="<%= txtOccupied.ClientID %>">Occupied Beds (auto)</label>
                 <asp:TextBox ID="txtOccupied" runat="server" CssClass="form-control"
                     TextMode="Number" Text="0" />
             </div>
@@ -137,7 +137,6 @@
             <asp:ListItem Value="Available">Available</asp:ListItem>
             <asp:ListItem Value="Full">Full</asp:ListItem>
             <asp:ListItem Value="Empty">Empty</asp:ListItem>
-            <asp:ListItem Value="Partial">Partial</asp:ListItem>
         </asp:DropDownList>
 
 
@@ -205,6 +204,40 @@
                 CssClass="btn btn-outline-secondary" OnClick="btnNext_Click" />
         </div>
     </div>
+
+    <asp:Panel ID="pnlRequests" runat="server" CssClass="table-card" Visible="false" style="margin-top:20px">
+        <div class="panel-head" style="padding:16px"><h5>Pending Room Change Requests</h5></div>
+        <div class="room-table-wrap">
+            <table class="hh-table">
+                <thead>
+                    <tr><th>STUDENT</th><th>CURRENT ROOM</th><th>REQUESTED ROOM</th><th>REASON</th><th>DATE</th><th>ACTIONS</th></tr>
+                </thead>
+                <tbody>
+                    <asp:Repeater ID="rptRequests" runat="server" OnItemCommand="rptRequests_ItemCommand">
+                        <ItemTemplate>
+                            <tr>
+                                <td><strong><%#: Eval("FullName") %></strong></td>
+                                <td><%#: HostelHub.Helpers.Ui.RoomLabel(Convert.ToString(Eval("CurBlock")), Convert.ToString(Eval("CurRoom"))) %></td>
+                                <td><%#: Convert.ToString(Eval("ReqRoom")).Length == 0 ? "Any available room" : HostelHub.Helpers.Ui.RoomLabel(Convert.ToString(Eval("ReqBlock")), Convert.ToString(Eval("ReqRoom"))) %></td>
+                                <td><%#: Eval("Reason") %></td>
+                                <td><%#: Convert.ToDateTime(Eval("CreatedAt")).ToString("dd MMM yyyy") %></td>
+                                <td>
+                                    <div class="room-actions">
+                                        <asp:LinkButton ID="btnApprove" runat="server" Text="Approve"
+                                            CssClass="btn btn-outline-primary" CausesValidation="false"
+                                            CommandName="ApproveRequest" CommandArgument='<%# Eval("RequestId") %>' />
+                                        <asp:LinkButton ID="btnReject" runat="server" Text="Reject"
+                                            CssClass="btn btn-outline-danger" CausesValidation="false"
+                                            CommandName="RejectRequest" CommandArgument='<%# Eval("RequestId") %>' />
+                                    </div>
+                                </td>
+                            </tr>
+                        </ItemTemplate>
+                    </asp:Repeater>
+                </tbody>
+            </table>
+        </div>
+    </asp:Panel>
 
 </div>
 </asp:Content>

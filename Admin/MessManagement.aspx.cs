@@ -1,147 +1,19 @@
 ﻿using System;
-using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using HostelHub.Helpers;
 
 namespace HostelHub.Admin
 {
-    [Serializable]
-    public class MessMenuRecord
-    {
-        public string Day { get; set; }
-        public string Breakfast { get; set; }
-        public string Lunch { get; set; }
-        public string Dinner { get; set; }
-    }
-
-    [Serializable]
-    public class MessFeedbackRecord
-    {
-        public string Room { get; set; }
-        public int Rating { get; set; }
-        public string Comment { get; set; }
-        public DateTime Date { get; set; }
-    }
-
     public partial class MessManagement : Page
     {
-        private const string MenuSessionKey = "HostelHub_MessMenu";
-        private const string FeedbackSessionKey = "HostelHub_MessFeedback";
-
         private static readonly string[] Days =
         {
             "Monday", "Tuesday", "Wednesday", "Thursday",
             "Friday", "Saturday", "Sunday"
         };
-
-        private List<MessMenuRecord> Menus
-        {
-            get
-            {
-                if (Session[MenuSessionKey] == null)
-                {
-                    Session[MenuSessionKey] = new List<MessMenuRecord>
-                    {
-                        new MessMenuRecord
-                        {
-                            Day = "Monday",
-                            Breakfast = "Poha, Jalebi, Milk",
-                            Lunch = "Kadhi Pakora, Rice, Roti, Salad",
-                            Dinner = "Aloo Gobi, Dal Makhani, Roti, Rice"
-                        },
-                        new MessMenuRecord
-                        {
-                            Day = "Tuesday",
-                            Breakfast = "Aloo Paratha, Curd, Tea",
-                            Lunch = "Rajma, Jeera Rice, Roti, Mixed Veg",
-                            Dinner = "Paneer Butter Masala, Roti, Dal, Sweet"
-                        },
-                        new MessMenuRecord
-                        {
-                            Day = "Wednesday",
-                            Breakfast = "Idli, Sambar, Chutney",
-                            Lunch = "Chole Bhature, Onion Salad, Lassi",
-                            Dinner = "Mix Veg Curry, Roti, Jeera Rice"
-                        },
-                        new MessMenuRecord
-                        {
-                            Day = "Thursday",
-                            Breakfast = "Bread Omelette / Veg Sandwich",
-                            Lunch = "Lemon Rice, Curd, Papad, Poriyal",
-                            Dinner = "Chicken Curry / Soya Chaap, Roti, Rice"
-                        },
-                        new MessMenuRecord
-                        {
-                            Day = "Friday",
-                            Breakfast = "Upma, Coconut Chutney, Tea",
-                            Lunch = "Dal Fry, Rice, Aloo Bhujia, Roti",
-                            Dinner = "Egg Curry / Matar Paneer, Roti, Pulao"
-                        },
-                        new MessMenuRecord
-                        {
-                            Day = "Saturday",
-                            Breakfast = "Puri Sabzi, Halwa",
-                            Lunch = "Khichdi, Kadhi, Papad, Pickle",
-                            Dinner = "Chinese Combo (Noodles, Manchurian)"
-                        },
-                        new MessMenuRecord
-                        {
-                            Day = "Sunday",
-                            Breakfast = "Masala Dosa, Sambar",
-                            Lunch = "Special Veg Biryani, Raita, Salan",
-                            Dinner = "Light Dinner (Soup, Sandwich, Fruit)"
-                        }
-                    };
-                }
-
-                return (List<MessMenuRecord>)Session[MenuSessionKey];
-            }
-            set
-            {
-                Session[MenuSessionKey] = value;
-            }
-        }
-
-        private List<MessFeedbackRecord> Feedback
-        {
-            get
-            {
-                if (Session[FeedbackSessionKey] == null)
-                {
-                    Session[FeedbackSessionKey] = new List<MessFeedbackRecord>
-                    {
-                        new MessFeedbackRecord
-                        {
-                            Room = "112",
-                            Rating = 5,
-                            Comment = "Breakfast parathas were excellent! Best meal of the week.",
-                            Date = DateTime.Today.AddDays(-1)
-                        },
-                        new MessFeedbackRecord
-                        {
-                            Room = "305",
-                            Rating = 2,
-                            Comment = "Not enough seating during lunch rush. Food was okay.",
-                            Date = DateTime.Today.AddDays(-2)
-                        },
-                        new MessFeedbackRecord
-                        {
-                            Room = "204",
-                            Rating = 4,
-                            Comment = "Lunch was tasty and served on time.",
-                            Date = DateTime.Today.AddDays(-3)
-                        }
-                    };
-                }
-
-                return (List<MessFeedbackRecord>)Session[FeedbackSessionKey];
-            }
-            set
-            {
-                Session[FeedbackSessionKey] = value;
-            }
-        }
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -153,31 +25,37 @@ namespace HostelHub.Admin
 
         private void BindAll()
         {
-            BindMenu();
-            BindTodayMenu();
-            BindFeedback();
+            try
+            {
+                BindMenu();
+                BindTodayMenu();
+                BindFeedback();
+            }
+            catch (Exception ex)
+            {
+                ShowMessage("Could not load mess data: " + ex.Message, false);
+            }
         }
 
         private void BindMenu()
         {
-            List<MessMenuRecord> results = Menus
-                .OrderBy(m => Array.IndexOf(Days, m.Day))
-                .ToList();
+            DataTable menus = Db.Table(
+                @"SELECT DayName AS [Day], Breakfast, Lunch, Dinner FROM dbo.MessMenu
+                  ORDER BY CASE DayName WHEN 'Monday' THEN 1 WHEN 'Tuesday' THEN 2 WHEN 'Wednesday' THEN 3
+                                        WHEN 'Thursday' THEN 4 WHEN 'Friday' THEN 5 WHEN 'Saturday' THEN 6
+                                        ELSE 7 END");
 
-            rptMenu.DataSource = results;
+            rptMenu.DataSource = menus;
             rptMenu.DataBind();
-
-            trNoMenu.Visible = results.Count == 0;
+            trNoMenu.Visible = menus.Rows.Count == 0;
         }
 
         private void BindTodayMenu()
         {
             string today = DateTime.Today.DayOfWeek.ToString();
-
             lblToday.Text = today;
 
-            MessMenuRecord menu = Menus.FirstOrDefault(
-                m => string.Equals(m.Day, today, StringComparison.OrdinalIgnoreCase));
+            DataRow menu = Db.Row("SELECT Breakfast, Lunch, Dinner FROM dbo.MessMenu WHERE DayName = @D", Db.P("@D", today));
 
             if (menu == null)
             {
@@ -187,59 +65,65 @@ namespace HostelHub.Admin
             }
             else
             {
-                lblTodayBreakfast.Text = menu.Breakfast;
-                lblTodayLunch.Text = menu.Lunch;
-                lblTodayDinner.Text = menu.Dinner;
+                lblTodayBreakfast.Text = Server.HtmlEncode(Db.Str(menu, "Breakfast"));
+                lblTodayLunch.Text = Server.HtmlEncode(Db.Str(menu, "Lunch"));
+                lblTodayDinner.Text = Server.HtmlEncode(Db.Str(menu, "Dinner"));
             }
         }
 
         private void BindFeedback()
         {
-            List<MessFeedbackRecord> feedback = Feedback
-                .OrderByDescending(f => f.Date)
-                .ToList();
+            DataTable feedback = Db.Table(
+                @"SELECT TOP 10 ISNULL(r.RoomNumber, '-') AS Room,
+                         CAST(ROUND((f.Taste + f.Quality + f.Hygiene) / 3.0, 0) AS INT) AS Rating,
+                         ISNULL(f.Comment, '') AS Comment, f.CreatedAt AS [Date]
+                  FROM dbo.MessFeedback f
+                  INNER JOIN dbo.Students s ON s.StudentId = f.StudentId
+                  LEFT JOIN dbo.Rooms r ON r.RoomId = s.RoomId
+                  ORDER BY f.CreatedAt DESC, f.FeedbackId DESC");
 
             rptFeedback.DataSource = feedback;
             rptFeedback.DataBind();
+            lblNoFeedback.Visible = feedback.Rows.Count == 0;
 
-            lblNoFeedback.Visible = feedback.Count == 0;
-
-            double average = feedback.Count == 0
-                ? 0
-                : feedback.Average(f => f.Rating);
-
-            lblAverageRating.Text = average.ToString("0.0");
+            object avg = Db.Scalar("SELECT AVG((Taste + Quality + Hygiene) / 3.0) FROM dbo.MessFeedback");
+            double average = (avg == null || avg == DBNull.Value) ? 0 : Convert.ToDouble(avg);
+            lblAverageRating.Text = average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
         }
 
         protected string GetStars(int rating)
         {
             rating = Math.Max(0, Math.Min(5, rating));
-
-            return new string('★', rating) +
-                   new string('☆', 5 - rating);
+            return new string('\u2605', rating) + new string('\u2606', 5 - rating);
         }
 
         protected void btnAddMenu_Click(object sender, EventArgs e)
         {
-            string availableDay = Days.FirstOrDefault(
-                d => !Menus.Any(m => m.Day == d));
-
-            if (availableDay == null)
+            try
             {
-                ShowMessage("All seven days already have menu records. Edit an existing day instead.",
-                    false);
-                return;
+                DataTable existing = Db.Table("SELECT DayName FROM dbo.MessMenu");
+                string availableDay = Days.FirstOrDefault(
+                    d => existing.Select("DayName = '" + d + "'").Length == 0);
+
+                if (availableDay == null)
+                {
+                    ShowMessage("All seven days already have menu records. Edit an existing day instead.", false);
+                    return;
+                }
+
+                ClearForm();
+                ddlDay.SelectedValue = availableDay;
+                ddlDay.Enabled = true;
+
+                lblFormTitle.Text = "Add Menu";
+                btnSaveMenu.Text = "Add Menu";
+                pnlMenuForm.Visible = true;
+                lblMessage.Text = "";
             }
-
-            ClearForm();
-            ddlDay.SelectedValue = availableDay;
-            ddlDay.Enabled = true;
-
-            lblFormTitle.Text = "Add Menu";
-            btnSaveMenu.Text = "Add Menu";
-            pnlMenuForm.Visible = true;
-
-            lblMessage.Text = "";
+            catch (Exception ex)
+            {
+                ShowMessage("Action failed: " + ex.Message, false);
+            }
         }
 
         protected void btnSaveMenu_Click(object sender, EventArgs e)
@@ -256,64 +140,68 @@ namespace HostelHub.Admin
                 return;
             }
 
-            if (breakfast.Length == 0 ||
-                lunch.Length == 0 ||
-                dinner.Length == 0)
+            if (breakfast.Length == 0 || lunch.Length == 0 || dinner.Length == 0)
             {
                 ShowMessage("Please enter breakfast, lunch, and dinner menus.", false);
                 pnlMenuForm.Visible = true;
                 return;
             }
 
-            if (string.IsNullOrEmpty(originalDay))
+            if (breakfast.Length > 500 || lunch.Length > 500 || dinner.Length > 500)
             {
-                bool exists = Menus.Any(m =>
-                    string.Equals(m.Day, day, StringComparison.OrdinalIgnoreCase));
-
-                if (exists)
-                {
-                    ShowMessage("A menu already exists for " + day + ". Please edit that menu.",
-                        false);
-                    pnlMenuForm.Visible = true;
-                    return;
-                }
-
-                Menus.Add(new MessMenuRecord
-                {
-                    Day = day,
-                    Breakfast = breakfast,
-                    Lunch = lunch,
-                    Dinner = dinner
-                });
-
-                ShowMessage("Menu for " + day + " added successfully.", true);
+                ShowMessage("Each meal can have at most 500 characters.", false);
+                pnlMenuForm.Visible = true;
+                return;
             }
-            else
+
+            try
             {
-                MessMenuRecord menu = Menus.FirstOrDefault(
-                    m => m.Day == originalDay);
-
-                if (menu == null)
+                if (string.IsNullOrEmpty(originalDay))
                 {
-                    ShowMessage("The selected menu was not found.", false);
-                    BindAll();
-                    return;
-                }
+                    int exists = Db.ScalarInt("SELECT COUNT(*) FROM dbo.MessMenu WHERE DayName = @D", Db.P("@D", day));
+                    if (exists > 0)
+                    {
+                        ShowMessage("A menu already exists for " + day + ". Please edit that menu.", false);
+                        pnlMenuForm.Visible = true;
+                        return;
+                    }
 
-                if (day != originalDay &&
-                    Menus.Any(m => m.Day == day))
+                    Db.Execute(
+                        "INSERT INTO dbo.MessMenu (DayName, Breakfast, Lunch, Dinner) VALUES (@D, @B, @L, @Di)",
+                        Db.P("@D", day), Db.P("@B", breakfast), Db.P("@L", lunch), Db.P("@Di", dinner));
+
+                    ShowMessage("Menu for " + day + " added successfully.", true);
+                }
+                else
                 {
-                    ShowMessage("A menu already exists for " + day + ".", false);
-                    pnlMenuForm.Visible = true;
-                    return;
+                    if (day != originalDay &&
+                        Db.ScalarInt("SELECT COUNT(*) FROM dbo.MessMenu WHERE DayName = @D", Db.P("@D", day)) > 0)
+                    {
+                        ShowMessage("A menu already exists for " + day + ".", false);
+                        pnlMenuForm.Visible = true;
+                        return;
+                    }
+
+                    int rows = Db.Execute(
+                        "UPDATE dbo.MessMenu SET DayName = @D, Breakfast = @B, Lunch = @L, Dinner = @Di WHERE DayName = @Orig",
+                        Db.P("@D", day), Db.P("@B", breakfast), Db.P("@L", lunch),
+                        Db.P("@Di", dinner), Db.P("@Orig", originalDay));
+
+                    if (rows == 0)
+                    {
+                        ShowMessage("The selected menu was not found.", false);
+                        BindAll();
+                        return;
+                    }
+
+                    ShowMessage("Menu for " + day + " updated successfully.", true);
                 }
-
-                menu.Day = day;
-                menu.Breakfast = breakfast;
-                menu.Lunch = lunch;
-                menu.Dinner = dinner;
-
-                ShowMessage("Menu for " + day + " updated successfully.", true);
+            }
+            catch (Exception ex)
+            {
+                ShowMessage("Could not save menu: " + ex.Message, false);
+                pnlMenuForm.Visible = true;
+                return;
             }
 
             HideForm();
@@ -327,41 +215,48 @@ namespace HostelHub.Admin
             BindAll();
         }
 
-        protected void rptMenu_ItemCommand(
-            object source, RepeaterCommandEventArgs e)
+        protected void rptMenu_ItemCommand(object source, RepeaterCommandEventArgs e)
         {
             string day = Convert.ToString(e.CommandArgument);
 
-            MessMenuRecord menu = Menus.FirstOrDefault(m => m.Day == day);
-
-            if (menu == null)
+            try
             {
-                ShowMessage("The selected menu was not found.", false);
-                BindAll();
-                return;
+                if (e.CommandName == "DeleteMenu")
+                {
+                    Db.Execute("DELETE FROM dbo.MessMenu WHERE DayName = @D", Db.P("@D", day));
+                    ShowMessage("Menu for " + day + " deleted successfully.", true);
+                    BindAll();
+                    return;
+                }
+
+                DataRow menu = Db.Row(
+                    "SELECT DayName, Breakfast, Lunch, Dinner FROM dbo.MessMenu WHERE DayName = @D", Db.P("@D", day));
+
+                if (menu == null)
+                {
+                    ShowMessage("The selected menu was not found.", false);
+                    BindAll();
+                    return;
+                }
+
+                if (e.CommandName == "EditMenu")
+                {
+                    hfOriginalDay.Value = Db.Str(menu, "DayName");
+                    ddlDay.SelectedValue = Db.Str(menu, "DayName");
+                    txtBreakfast.Text = Db.Str(menu, "Breakfast");
+                    txtLunch.Text = Db.Str(menu, "Lunch");
+                    txtDinner.Text = Db.Str(menu, "Dinner");
+
+                    ddlDay.Enabled = true;
+                    lblFormTitle.Text = "Edit " + day + " Menu";
+                    btnSaveMenu.Text = "Update Menu";
+                    pnlMenuForm.Visible = true;
+                    lblMessage.Text = "";
+                }
             }
-
-            if (e.CommandName == "EditMenu")
+            catch (Exception ex)
             {
-                hfOriginalDay.Value = menu.Day;
-                ddlDay.SelectedValue = menu.Day;
-                txtBreakfast.Text = menu.Breakfast;
-                txtLunch.Text = menu.Lunch;
-                txtDinner.Text = menu.Dinner;
-
-                ddlDay.Enabled = true;
-                lblFormTitle.Text = "Edit " + menu.Day + " Menu";
-                btnSaveMenu.Text = "Update Menu";
-                pnlMenuForm.Visible = true;
-
-                lblMessage.Text = "";
-            }
-            else if (e.CommandName == "DeleteMenu")
-            {
-                Menus.Remove(menu);
-
-                ShowMessage("Menu for " + day + " deleted successfully.", true);
-                BindAll();
+                ShowMessage("Action failed: " + ex.Message, false);
             }
         }
 
@@ -371,7 +266,6 @@ namespace HostelHub.Admin
             txtBreakfast.Text = "";
             txtLunch.Text = "";
             txtDinner.Text = "";
-
             ddlDay.Enabled = true;
         }
 
@@ -383,10 +277,7 @@ namespace HostelHub.Admin
 
         private void ShowMessage(string message, bool success)
         {
-            lblMessage.CssClass = success
-                ? "mess-message text-success"
-                : "mess-message text-danger";
-
+            lblMessage.CssClass = success ? "mess-message text-success" : "mess-message text-danger";
             lblMessage.Text = message;
         }
     }

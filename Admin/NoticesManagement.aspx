@@ -120,6 +120,7 @@
                     <asp:ListItem Value="Mess">Mess</asp:ListItem>
                     <asp:ListItem Value="Maintenance">Maintenance</asp:ListItem>
                     <asp:ListItem Value="Events">Events</asp:ListItem>
+                    <asp:ListItem Value="Important">Important</asp:ListItem>
                     <asp:ListItem Value="Other">Other</asp:ListItem>
                 </asp:DropDownList>
             </div>
@@ -188,6 +189,7 @@
                     <asp:ListItem Value="Mess">Mess</asp:ListItem>
                     <asp:ListItem Value="Maintenance">Maintenance</asp:ListItem>
                     <asp:ListItem Value="Events">Events</asp:ListItem>
+                    <asp:ListItem Value="Important">Important</asp:ListItem>
                     <asp:ListItem Value="Other">Other</asp:ListItem>
                 </asp:DropDownList>
 

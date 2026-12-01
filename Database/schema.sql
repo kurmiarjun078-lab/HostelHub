@@ -1,6 +1,17 @@
 ﻿/* ============================================================
    HostelHub - Complete schema (safe to run multiple times)
+
+   NOTE: App pehli baar chalne par ye script khud run kar leta hai
+   (Helpers/DbInitializer.cs). Aapko kuch manually karne ki zaroorat
+   nahi. Agar SSMS mein manually chalana ho to bhi chalega.
    ============================================================ */
+
+IF DB_ID('HostelHub') IS NULL
+    CREATE DATABASE HostelHub;
+GO
+
+USE HostelHub;
+GO
 
 /* ---------- USERS ---------- */
 IF OBJECT_ID('dbo.Users', 'U') IS NULL
@@ -20,6 +31,23 @@ GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Users_EnrollmentNo' AND object_id = OBJECT_ID('dbo.Users'))
 CREATE UNIQUE INDEX UX_Users_EnrollmentNo ON dbo.Users(EnrollmentNo) WHERE EnrollmentNo IS NOT NULL;
+GO
+
+/* ---------- PASSWORD RESET TOKENS ---------- */
+IF OBJECT_ID('dbo.PasswordResetTokens', 'U') IS NULL
+CREATE TABLE dbo.PasswordResetTokens (
+    ResetTokenId   INT IDENTITY(1,1) PRIMARY KEY,
+    UserId         INT NOT NULL
+        CONSTRAINT FK_PasswordResetTokens_Users FOREIGN KEY REFERENCES dbo.Users(UserId),
+    TokenHash      NVARCHAR(64) NOT NULL,
+    ExpiresAt      DATETIME2 NOT NULL,
+    UsedAt         DATETIME2 NULL,
+    CreatedAt      DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_PasswordResetTokens_Lookup' AND object_id = OBJECT_ID('dbo.PasswordResetTokens'))
+CREATE INDEX IX_PasswordResetTokens_Lookup ON dbo.PasswordResetTokens(TokenHash, ExpiresAt, UsedAt);
 GO
 
 /* ---------- STUDENTS ---------- */
@@ -88,7 +116,7 @@ CREATE TABLE dbo.Complaints (
     ComplaintId   INT IDENTITY(1,1) PRIMARY KEY,
     StudentId     INT NOT NULL
         CONSTRAINT FK_Complaints_Students FOREIGN KEY REFERENCES dbo.Students(StudentId),
-    Category      NVARCHAR(30)   NOT NULL,   -- Electrical, Plumbing, Carpentry, Cleaning, Internet, Other
+    Category      NVARCHAR(30)   NOT NULL,
     Subject       NVARCHAR(150)  NOT NULL,
     Description   NVARCHAR(1000) NULL,
     Status        NVARCHAR(20)   NOT NULL DEFAULT 'Pending',
@@ -146,7 +174,7 @@ IF OBJECT_ID('dbo.Notices', 'U') IS NULL
 CREATE TABLE dbo.Notices (
     NoticeId        INT IDENTITY(1,1) PRIMARY KEY,
     Title           NVARCHAR(150) NOT NULL,
-    Category        NVARCHAR(30)  NOT NULL,   -- General, Mess, Maintenance, Events, Important
+    Category        NVARCHAR(30)  NOT NULL,
     Content         NVARCHAR(MAX) NOT NULL,
     TargetAudience  NVARCHAR(50)  NOT NULL DEFAULT 'All Students',
     Status          NVARCHAR(20)  NOT NULL DEFAULT 'Published',
@@ -155,7 +183,7 @@ CREATE TABLE dbo.Notices (
     CreatedBy       INT NULL
         CONSTRAINT FK_Notices_Users FOREIGN KEY REFERENCES dbo.Users(UserId),
     CONSTRAINT CK_Notices_Status CHECK (Status IN ('Published', 'Scheduled', 'Expired')),
-    CONSTRAINT CK_Notices_Category CHECK (Category IN ('General', 'Mess', 'Maintenance', 'Events', 'Important'))
+    CONSTRAINT CK_Notices_Category CHECK (Category IN ('General', 'Mess', 'Maintenance', 'Events', 'Important', 'Other'))
 );
 GO
 
@@ -166,13 +194,24 @@ IF COL_LENGTH('dbo.Notices', 'CreatedBy') IS NULL
         CONSTRAINT FK_Notices_Users FOREIGN KEY REFERENCES dbo.Users(UserId);
 GO
 
+-- Purane database mein constraint mein 'Other' nahi tha: usko update karo
+IF EXISTS (SELECT 1 FROM sys.check_constraints
+           WHERE name = 'CK_Notices_Category' AND parent_object_id = OBJECT_ID('dbo.Notices')
+             AND definition NOT LIKE '%Other%')
+    ALTER TABLE dbo.Notices DROP CONSTRAINT CK_Notices_Category;
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+               WHERE name = 'CK_Notices_Category' AND parent_object_id = OBJECT_ID('dbo.Notices'))
+    ALTER TABLE dbo.Notices ADD CONSTRAINT CK_Notices_Category
+        CHECK (Category IN ('General', 'Mess', 'Maintenance', 'Events', 'Important', 'Other'));
+GO
+
 /* ---------- FEES ---------- */
 IF OBJECT_ID('dbo.Fees', 'U') IS NULL
 CREATE TABLE dbo.Fees (
     FeeId        INT IDENTITY(1,1) PRIMARY KEY,
     StudentId    INT NOT NULL
         CONSTRAINT FK_Fees_Students FOREIGN KEY REFERENCES dbo.Students(StudentId),
-    Description  NVARCHAR(100) NOT NULL,     -- jaise: Semester 5 Hostel Fee
+    Description  NVARCHAR(100) NOT NULL,
     Amount       DECIMAL(10, 2) NOT NULL,
     DueDate      DATE NULL,
     PaidOn       DATE NULL,
@@ -211,21 +250,20 @@ CREATE TABLE dbo.RoomChangeRequests (
 );
 GO
 
-/* ---------- CONTACT MESSAGES ---------- */
+/* ---------- CONTACT MESSAGES (Public/Contact.aspx form) ---------- */
 IF OBJECT_ID('dbo.ContactMessages', 'U') IS NULL
 CREATE TABLE dbo.ContactMessages (
     MessageId  INT IDENTITY(1,1) PRIMARY KEY,
-    FullName   NVARCHAR(100) NOT NULL,
-    Email      NVARCHAR(150) NOT NULL,
-    Subject    NVARCHAR(200) NOT NULL,
-    Message    NVARCHAR(MAX) NOT NULL,
-    CreatedAt  DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+    FullName   NVARCHAR(100)  NOT NULL,
+    Email      NVARCHAR(150)  NOT NULL,
+    Subject    NVARCHAR(200)  NOT NULL,
+    Message    NVARCHAR(2000) NOT NULL,
+    CreatedAt  DATETIME2      NOT NULL DEFAULT SYSDATETIME()
 );
 GO
 
 /* ---------- STARTER DATA (sirf tab jab table khali ho) ---------- */
 
--- 45 rooms: 3 blocks x 3 floors x 5 rooms, har room mein 4 beds
 IF NOT EXISTS (SELECT 1 FROM dbo.Rooms)
 INSERT INTO dbo.Rooms (Block, RoomNumber, [Floor], Capacity)
 SELECT b.Block, CAST(f.Fl * 100 + r.N AS NVARCHAR(10)), f.Fl, 4
@@ -234,7 +272,6 @@ CROSS JOIN (VALUES (1), (2), (3)) f(Fl)
 CROSS JOIN (VALUES (1), (2), (3), (4), (5)) r(N);
 GO
 
--- Weekly mess menu
 IF NOT EXISTS (SELECT 1 FROM dbo.MessMenu)
 INSERT INTO dbo.MessMenu (DayName, Breakfast, Lunch, Dinner) VALUES
 ('Monday',    'Poha, Jalebi, Milk',            'Kadhi Pakora, Rice, Roti, Salad',    'Aloo Gobi, Dal Makhani, Roti, Rice'),

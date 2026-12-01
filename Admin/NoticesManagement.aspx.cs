@@ -1,121 +1,37 @@
 ﻿using System;
-using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
-using System.Globalization;
+using HostelHub.Helpers;
 
 namespace HostelHub.Admin
 {
-    [Serializable]
-    public class NoticeRecord
-    {
-        public int Id { get; set; }
-        public string Title { get; set; }
-        public string Category { get; set; }
-        public DateTime PublishDate { get; set; }
-        public string Audience { get; set; }
-        public string Status { get; set; }
-        public string Description { get; set; }
-    }
-
     public partial class NoticesManagement : Page
     {
-        private const string SessionKey = "HostelHub_Notices";
         private const int PageSize = 5;
 
-        private List<NoticeRecord> Notices
-        {
-            get
-            {
-                if (Session[SessionKey] == null)
-                {
-                    Session[SessionKey] = new List<NoticeRecord>
-                    {
-                        new NoticeRecord
-                        {
-                            Id = 1,
-                            Title = "Mess Timing Change",
-                            Category = "Mess",
-                            PublishDate = DateTime.Today,
-                            Audience = "All Students",
-                            Status = "Published",
-                            Description = "Updated timings for breakfast, lunch and dinner."
-                        },
-                        new NoticeRecord
-                        {
-                            Id = 2,
-                            Title = "Annual Maintenance Schedule - Block A",
-                            Category = "Maintenance",
-                            PublishDate = DateTime.Today.AddDays(2),
-                            Audience = "Block A",
-                            Status = "Scheduled",
-                            Description = "Water supply may be interrupted during maintenance."
-                        },
-                        new NoticeRecord
-                        {
-                            Id = 3,
-                            Title = "Welcome Incoming Freshmen",
-                            Category = "General",
-                            PublishDate = DateTime.Today.AddDays(-10),
-                            Audience = "All Students, Staff",
-                            Status = "Expired",
-                            Description = "Guidelines and rules for the academic year."
-                        },
-                        new NoticeRecord
-                        {
-                            Id = 4,
-                            Title = "Sports Day Registration",
-                            Category = "Events",
-                            PublishDate = DateTime.Today,
-                            Audience = "All Students",
-                            Status = "Published",
-                            Description = "Register for the upcoming hostel sports event."
-                        },
-                        new NoticeRecord
-                        {
-                            Id = 5,
-                            Title = "Water Tank Cleaning",
-                            Category = "Maintenance",
-                            PublishDate = DateTime.Today.AddDays(3),
-                            Audience = "Block B",
-                            Status = "Scheduled",
-                            Description = "Water tank cleaning will take place in Block B."
-                        },
-                        new NoticeRecord
-                        {
-                            Id = 6,
-                            Title = "Hostel Rules Reminder",
-                            Category = "General",
-                            PublishDate = DateTime.Today.AddDays(-2),
-                            Audience = "All Students",
-                            Status = "Published",
-                            Description = "Please follow hostel entry timings and rules."
-                        }
-                    };
-                }
+        private const string Columns =
+            @"SELECT NoticeId AS Id, Title, Category, PublishDate, TargetAudience AS Audience, Status, Content AS Description ";
 
-                return (List<NoticeRecord>)Session[SessionKey];
-            }
-            set
-            {
-                Session[SessionKey] = value;
-            }
-        }
+        private const string Source = @" FROM dbo.Notices ";
+
+        private const string Filter =
+            @" WHERE (@Search = '' OR Title LIKE @Like OR Content LIKE @Like OR Category LIKE @Like
+                      OR TargetAudience LIKE @Like OR Status LIKE @Like)
+                 AND (@Category = '' OR Category = @Category)
+                 AND (@Status = '' OR Status = @Status) ";
+
+        private const string OrderBy = " ORDER BY PublishDate DESC, NoticeId DESC ";
 
         private int CurrentPage
         {
-            get
-            {
-                return ViewState["NoticePage"] == null
-                    ? 0 : (int)ViewState["NoticePage"];
-            }
-            set
-            {
-                ViewState["NoticePage"] = value;
-            }
+            get { return ViewState["NoticePage"] == null ? 0 : (int)ViewState["NoticePage"]; }
+            set { ViewState["NoticePage"] = value; }
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -126,76 +42,68 @@ namespace HostelHub.Admin
             }
         }
 
-        private void BindNotices()
+        private static string LikePattern(string search)
         {
-            List<NoticeRecord> all = Notices;
-
-            lblTotalNotices.Text = all.Count.ToString();
-            lblPublished.Text = all.Count(n => n.Status == "Published").ToString();
-            lblScheduled.Text = all.Count(n => n.Status == "Scheduled").ToString();
-
-            IEnumerable<NoticeRecord> query = all;
-
-            string search = (txtSearch.Text ?? "").Trim();
-            string category = ddlFilterCategory.SelectedValue;
-            string status = ddlFilterStatus.SelectedValue;
-
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                query = query.Where(n =>
-                    ContainsText(n.Title, search) ||
-                    ContainsText(n.Description, search) ||
-                    ContainsText(n.Category, search) ||
-                    ContainsText(n.Audience, search) ||
-                    ContainsText(n.Status, search));
-            }
-
-            if (!string.IsNullOrWhiteSpace(category))
-                query = query.Where(n => n.Category == category);
-
-            if (!string.IsNullOrWhiteSpace(status))
-                query = query.Where(n => n.Status == status);
-
-            List<NoticeRecord> filtered = query
-                .OrderByDescending(n => n.PublishDate)
-                .ThenByDescending(n => n.Id)
-                .ToList();
-
-            int totalPages = Math.Max(
-                1, (int)Math.Ceiling(filtered.Count / (double)PageSize));
-
-            if (CurrentPage >= totalPages)
-                CurrentPage = totalPages - 1;
-
-            if (CurrentPage < 0)
-                CurrentPage = 0;
-
-            List<NoticeRecord> pageNotices = filtered
-                .Skip(CurrentPage * PageSize)
-                .Take(PageSize)
-                .ToList();
-
-            rptNotices.DataSource = pageNotices;
-            rptNotices.DataBind();
-
-            trNoNotices.Visible = pageNotices.Count == 0;
-
-            int from = filtered.Count == 0 ? 0 : CurrentPage * PageSize + 1;
-            int to = Math.Min((CurrentPage + 1) * PageSize, filtered.Count);
-
-            lblPageInfo.Text = "Showing " + from + " to " + to +
-                               " of " + filtered.Count + " notices";
-
-            lblPageNumber.Text = (CurrentPage + 1) + " / " + totalPages;
-
-            btnPrevious.Enabled = CurrentPage > 0;
-            btnNext.Enabled = CurrentPage < totalPages - 1;
+            string s = search.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");
+            return "%" + s + "%";
         }
 
-        private bool ContainsText(string source, string search)
+        private SqlParameter[] FilterParams()
         {
-            return !string.IsNullOrEmpty(source) &&
-                source.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0;
+            string search = (txtSearch.Text ?? "").Trim();
+            return new SqlParameter[]
+            {
+                Db.P("@Search", search),
+                Db.P("@Like", LikePattern(search)),
+                Db.P("@Category", ddlFilterCategory.SelectedValue),
+                Db.P("@Status", ddlFilterStatus.SelectedValue)
+            };
+        }
+
+        private void BindNotices()
+        {
+            try
+            {
+                DataRow st = Db.Row(
+                    @"SELECT COUNT(*) AS Total,
+                             ISNULL(SUM(CASE WHEN Status = 'Published' THEN 1 ELSE 0 END), 0) AS Published,
+                             ISNULL(SUM(CASE WHEN Status = 'Scheduled' THEN 1 ELSE 0 END), 0) AS Scheduled
+                      FROM dbo.Notices");
+                lblTotalNotices.Text = Db.Int(st, "Total").ToString();
+                lblPublished.Text = Db.Int(st, "Published").ToString();
+                lblScheduled.Text = Db.Int(st, "Scheduled").ToString();
+
+                int filtered = Db.ScalarInt("SELECT COUNT(*) " + Source + Filter, FilterParams());
+
+                int totalPages = Math.Max(1, (int)Math.Ceiling(filtered / (double)PageSize));
+                if (CurrentPage >= totalPages) CurrentPage = totalPages - 1;
+                if (CurrentPage < 0) CurrentPage = 0;
+
+                SqlParameter[] ps = FilterParams();
+                SqlParameter[] all = new SqlParameter[ps.Length + 2];
+                ps.CopyTo(all, 0);
+                all[ps.Length] = Db.P("@Off", CurrentPage * PageSize);
+                all[ps.Length + 1] = Db.P("@Size", PageSize);
+
+                DataTable page = Db.Table(
+                    Columns + Source + Filter + OrderBy + " OFFSET @Off ROWS FETCH NEXT @Size ROWS ONLY", all);
+
+                rptNotices.DataSource = page;
+                rptNotices.DataBind();
+                trNoNotices.Visible = page.Rows.Count == 0;
+
+                int from = filtered == 0 ? 0 : CurrentPage * PageSize + 1;
+                int to = Math.Min((CurrentPage + 1) * PageSize, filtered);
+
+                lblPageInfo.Text = "Showing " + from + " to " + to + " of " + filtered + " notices";
+                lblPageNumber.Text = (CurrentPage + 1) + " / " + totalPages;
+                btnPrevious.Enabled = CurrentPage > 0;
+                btnNext.Enabled = CurrentPage < totalPages - 1;
+            }
+            catch (Exception ex)
+            {
+                ShowMessage("Could not load notices: " + ex.Message, false);
+            }
         }
 
         protected string GetCategoryCss(string category)
@@ -238,32 +146,30 @@ namespace HostelHub.Admin
             string status = ddlStatus.SelectedValue;
             string dateText = txtPublishDate.Text.Trim();
 
-            if (title.Length == 0 || description.Length == 0 ||
-                dateText.Length == 0)
+            if (title.Length == 0 || description.Length == 0 || dateText.Length == 0)
             {
-                ShowMessage(
-                    "Please enter the title, description, and publish date.",
-                    false);
+                ShowMessage("Please enter the title, description, and publish date.", false);
+                pnlNoticeForm.Visible = true;
+                return;
+            }
+
+            if (title.Length > 150)
+            {
+                ShowMessage("Title can be at most 150 characters.", false);
                 pnlNoticeForm.Visible = true;
                 return;
             }
 
             DateTime publishDate;
-
-            if (!DateTime.TryParseExact(
-                dateText,
-                "yyyy-MM-dd",
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out publishDate))
+            if (!DateTime.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                                        DateTimeStyles.None, out publishDate))
             {
                 ShowMessage("Please select a valid publish date.", false);
                 pnlNoticeForm.Visible = true;
                 return;
             }
 
-            if (!new[] { "General", "Mess", "Maintenance", "Events", "Other" }
-                .Contains(category) ||
+            if (!new[] { "General", "Mess", "Maintenance", "Events", "Important", "Other" }.Contains(category) ||
                 !new[] { "Published", "Scheduled", "Expired" }.Contains(status))
             {
                 ShowMessage("Please select a valid category and status.", false);
@@ -274,43 +180,42 @@ namespace HostelHub.Admin
             int id;
             int.TryParse(hfNoticeId.Value, out id);
 
-            if (id == 0)
+            try
             {
-                int nextId = Notices.Count == 0
-                    ? 1 : Notices.Max(n => n.Id) + 1;
-
-                Notices.Add(new NoticeRecord
+                if (id == 0)
                 {
-                    Id = nextId,
-                    Title = title,
-                    Category = category,
-                    PublishDate = publishDate,
-                    Audience = audience,
-                    Status = status,
-                    Description = description
-                });
+                    Db.Execute(
+                        @"INSERT INTO dbo.Notices (Title, Category, Content, TargetAudience, Status, PublishDate, CreatedBy)
+                          VALUES (@T, @C, @D, @A, @S, @P, @By)",
+                        Db.P("@T", title), Db.P("@C", category), Db.P("@D", description), Db.P("@A", audience),
+                        Db.P("@S", status), Db.P("@P", publishDate), Db.P("@By", AuthHelper.UserId));
 
-                ShowMessage("Notice created successfully.", true);
-            }
-            else
-            {
-                NoticeRecord notice = Notices.FirstOrDefault(n => n.Id == id);
-
-                if (notice == null)
-                {
-                    ShowMessage("Notice not found.", false);
-                    BindNotices();
-                    return;
+                    ShowMessage("Notice created successfully.", true);
                 }
+                else
+                {
+                    int rows = Db.Execute(
+                        @"UPDATE dbo.Notices
+                          SET Title = @T, Category = @C, Content = @D, TargetAudience = @A, Status = @S, PublishDate = @P
+                          WHERE NoticeId = @Id",
+                        Db.P("@T", title), Db.P("@C", category), Db.P("@D", description), Db.P("@A", audience),
+                        Db.P("@S", status), Db.P("@P", publishDate), Db.P("@Id", id));
 
-                notice.Title = title;
-                notice.Category = category;
-                notice.PublishDate = publishDate;
-                notice.Audience = audience;
-                notice.Status = status;
-                notice.Description = description;
+                    if (rows == 0)
+                    {
+                        ShowMessage("Notice not found.", false);
+                        BindNotices();
+                        return;
+                    }
 
-                ShowMessage("Notice updated successfully.", true);
+                    ShowMessage("Notice updated successfully.", true);
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowMessage("Could not save notice: " + ex.Message, false);
+                pnlNoticeForm.Visible = true;
+                return;
             }
 
             HideForm();
@@ -318,68 +223,83 @@ namespace HostelHub.Admin
             BindNotices();
         }
 
-        protected void rptNotices_ItemCommand(
-            object source, RepeaterCommandEventArgs e)
+        protected void rptNotices_ItemCommand(object source, RepeaterCommandEventArgs e)
         {
             int id;
-
             if (!int.TryParse(Convert.ToString(e.CommandArgument), out id))
                 return;
 
-            NoticeRecord notice = Notices.FirstOrDefault(n => n.Id == id);
-
-            if (notice == null)
+            try
             {
-                ShowMessage("Notice not found.", false);
-                BindNotices();
-                return;
+                if (e.CommandName == "DeleteNotice")
+                {
+                    Db.Execute("DELETE FROM dbo.Notices WHERE NoticeId = @Id", Db.P("@Id", id));
+                    ShowMessage("Notice deleted successfully.", true);
+                    BindNotices();
+                    return;
+                }
+
+                DataRow notice = Db.Row(Columns + Source + " WHERE NoticeId = @Id", Db.P("@Id", id));
+                if (notice == null)
+                {
+                    ShowMessage("Notice not found.", false);
+                    BindNotices();
+                    return;
+                }
+
+                if (e.CommandName == "EditNotice")
+                {
+                    LoadForm(notice);
+                    lblFormTitle.Text = "Edit Notice";
+                    btnSaveNotice.Text = "Update Notice";
+                    pnlNoticeForm.Visible = true;
+                    lblMessage.Text = "";
+                }
+                else if (e.CommandName == "ViewNotice")
+                {
+                    LoadForm(notice);
+                    lblFormTitle.Text = "Notice Details";
+                    btnSaveNotice.Text = "Update Notice";
+                    pnlNoticeForm.Visible = true;
+
+                    // View mode: fields band, save button hidden
+                    txtTitle.ReadOnly = true;
+                    txtDescription.ReadOnly = true;
+                    txtPublishDate.ReadOnly = true;
+                    ddlCategory.Enabled = false;
+                    ddlAudience.Enabled = false;
+                    ddlStatus.Enabled = false;
+                    btnSaveNotice.Visible = false;
+                    lblMessage.Text = "";
+                }
             }
-
-            if (e.CommandName == "DeleteNotice")
+            catch (Exception ex)
             {
-                Notices.Remove(notice);
-                ShowMessage("Notice deleted successfully.", true);
-                BindNotices();
-            }
-            else if (e.CommandName == "EditNotice")
-            {
-                LoadForm(notice);
-                lblFormTitle.Text = "Edit Notice";
-                btnSaveNotice.Text = "Update Notice";
-                pnlNoticeForm.Visible = true;
-                lblMessage.Text = "";
-            }
-            else if (e.CommandName == "ViewNotice")
-            {
-                LoadForm(notice);
-                lblFormTitle.Text = "Notice Details";
-                btnSaveNotice.Text = "Update Notice";
-                pnlNoticeForm.Visible = true;
-
-                // View mode: hide the save button and disable the fields.
-                txtTitle.ReadOnly = true;
-                txtDescription.ReadOnly = true;
-                txtPublishDate.ReadOnly = true;
-                ddlCategory.Enabled = false;
-                ddlAudience.Enabled = false;
-                ddlStatus.Enabled = false;
-                btnSaveNotice.Visible = false;
-
-                lblMessage.Text = "";
+                ShowMessage("Action failed: " + ex.Message, false);
             }
         }
 
-        private void LoadForm(NoticeRecord notice)
+        private static void SelectOrAdd(DropDownList ddl, string value)
         {
-            hfNoticeId.Value = notice.Id.ToString();
-            txtTitle.Text = notice.Title;
-            txtDescription.Text = notice.Description;
-            txtPublishDate.Text = notice.PublishDate.ToString("yyyy-MM-dd");
+            ddl.ClearSelection();
+            ListItem item = ddl.Items.FindByValue(value);
+            if (item == null)
+            {
+                item = new ListItem(value, value);
+                ddl.Items.Add(item);
+            }
+            item.Selected = true;
+        }
 
-            ddlCategory.SelectedValue = notice.Category;
-            ddlAudience.SelectedValue = notice.Audience;
-            ddlStatus.SelectedValue = notice.Status;
-
+        private void LoadForm(DataRow notice)
+        {
+            hfNoticeId.Value = Db.Str(notice, "Id");
+            txtTitle.Text = Db.Str(notice, "Title");
+            txtDescription.Text = Db.Str(notice, "Description");
+            txtPublishDate.Text = Convert.ToDateTime(notice["PublishDate"]).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            SelectOrAdd(ddlCategory, Db.Str(notice, "Category"));
+            SelectOrAdd(ddlAudience, Db.Str(notice, "Audience"));
+            SelectOrAdd(ddlStatus, Db.Str(notice, "Status"));
             SetEditMode();
         }
 
@@ -399,12 +319,10 @@ namespace HostelHub.Admin
             hfNoticeId.Value = "";
             txtTitle.Text = "";
             txtDescription.Text = "";
-            txtPublishDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
-
+            txtPublishDate.Text = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             ddlCategory.SelectedValue = "General";
             ddlAudience.SelectedValue = "All Students";
             ddlStatus.SelectedValue = "Published";
-
             SetEditMode();
         }
 
@@ -445,9 +363,7 @@ namespace HostelHub.Admin
 
         protected void btnPrevious_Click(object sender, EventArgs e)
         {
-            if (CurrentPage > 0)
-                CurrentPage--;
-
+            if (CurrentPage > 0) CurrentPage--;
             BindNotices();
         }
 
@@ -459,54 +375,40 @@ namespace HostelHub.Admin
 
         protected void btnExportCsv_Click(object sender, EventArgs e)
         {
-            IEnumerable<NoticeRecord> query = Notices;
-
-            string search = (txtSearch.Text ?? "").Trim();
-            string category = ddlFilterCategory.SelectedValue;
-            string status = ddlFilterStatus.SelectedValue;
-
-            if (!string.IsNullOrWhiteSpace(search))
+            DataTable dt;
+            try
             {
-                query = query.Where(n =>
-                    ContainsText(n.Title, search) ||
-                    ContainsText(n.Description, search) ||
-                    ContainsText(n.Category, search) ||
-                    ContainsText(n.Audience, search) ||
-                    ContainsText(n.Status, search));
+                dt = Db.Table(Columns + Source + Filter + OrderBy, FilterParams());
             }
-
-            if (!string.IsNullOrWhiteSpace(category))
-                query = query.Where(n => n.Category == category);
-
-            if (!string.IsNullOrWhiteSpace(status))
-                query = query.Where(n => n.Status == status);
+            catch (Exception ex)
+            {
+                ShowMessage("Could not export: " + ex.Message, false);
+                return;
+            }
 
             StringBuilder csv = new StringBuilder();
             csv.AppendLine("ID,Title,Category,Publish Date,Target Audience,Status,Description");
 
-            foreach (NoticeRecord n in query.OrderByDescending(n => n.PublishDate))
+            foreach (DataRow n in dt.Rows)
             {
-                csv.Append(CsvField(n.Id.ToString())).Append(",");
-                csv.Append(CsvField(n.Title)).Append(",");
-                csv.Append(CsvField(n.Category)).Append(",");
-                csv.Append(CsvField(n.PublishDate.ToString("yyyy-MM-dd"))).Append(",");
-                csv.Append(CsvField(n.Audience)).Append(",");
-                csv.Append(CsvField(n.Status)).Append(",");
-                csv.AppendLine(CsvField(n.Description));
+                csv.Append(CsvField(Db.Str(n, "Id"))).Append(",");
+                csv.Append(CsvField(Db.Str(n, "Title"))).Append(",");
+                csv.Append(CsvField(Db.Str(n, "Category"))).Append(",");
+                csv.Append(CsvField(Ui.Date(n["PublishDate"], "yyyy-MM-dd"))).Append(",");
+                csv.Append(CsvField(Db.Str(n, "Audience"))).Append(",");
+                csv.Append(CsvField(Db.Str(n, "Status"))).Append(",");
+                csv.AppendLine(CsvField(Db.Str(n, "Description")));
             }
 
             Response.Clear();
             Response.Buffer = true;
             Response.ContentType = "text/csv";
             Response.ContentEncoding = Encoding.UTF8;
-            Response.AddHeader(
-                "Content-Disposition",
-                "attachment;filename=HostelNotices.csv");
+            Response.AddHeader("Content-Disposition", "attachment;filename=HostelNotices.csv");
 
             Response.BinaryWrite(Encoding.UTF8.GetPreamble());
             Response.Write(csv.ToString());
             Response.Flush();
-
             HttpContext.Current.ApplicationInstance.CompleteRequest();
         }
 
@@ -520,10 +422,7 @@ namespace HostelHub.Admin
 
         private void ShowMessage(string message, bool success)
         {
-            lblMessage.CssClass = success
-                ? "notice-message text-success"
-                : "notice-message text-danger";
-
+            lblMessage.CssClass = success ? "notice-message text-success" : "notice-message text-danger";
             lblMessage.Text = message;
         }
     }

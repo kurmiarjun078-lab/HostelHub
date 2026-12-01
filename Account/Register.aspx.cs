@@ -19,6 +19,13 @@ namespace HostelHub.Account
                            && Regex.IsMatch(v, "[0-9]");
         }
 
+        // Validation summary mein error dikhane ke liye
+        private void ShowFormError(string message)
+        {
+            cvDuplicate.ErrorMessage = message;
+            cvDuplicate.IsValid = false;
+        }
+
         protected void btnRegister_Click(object sender, EventArgs e)
         {
             if (!Page.IsValid) return;
@@ -43,7 +50,7 @@ namespace HostelHub.Account
                             chk.Parameters.AddWithValue("@Enr", enrollment);
                             if ((int)chk.ExecuteScalar() > 0)
                             {
-                                cvDuplicate.IsValid = false;   // summary mein error dikhega
+                                ShowFormError("An account with this email or enrollment number already exists.");
                                 return;
                             }
                         }
@@ -66,16 +73,36 @@ namespace HostelHub.Account
                             userId = (int)cmd.ExecuteScalar();
                         }
 
+                        int studentId;
                         using (var cmd = new SqlCommand(
-                            @"INSERT INTO Students (UserId, Course, Department, Block, RoomNumber)
-                              VALUES (@UserId, @Course, @Dept, @Block, @Room);", con, tx))
+                            @"INSERT INTO Students (UserId, Course, Department)
+                              VALUES (@UserId, @Course, @Dept);
+                              SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
                         {
                             cmd.Parameters.AddWithValue("@UserId", userId);
                             cmd.Parameters.AddWithValue("@Course", ddlCourse.SelectedValue);
                             cmd.Parameters.AddWithValue("@Dept", ddlDepartment.SelectedValue);
-                            cmd.Parameters.AddWithValue("@Block", ddlBlock.SelectedValue);
-                            cmd.Parameters.AddWithValue("@Room", txtRoom.Text.Trim());
-                            cmd.ExecuteNonQuery();
+                            studentId = (int)cmd.ExecuteScalar();
+                        }
+
+                        // Block + Room dono diye hon to room/bed assign karo
+                        string block = ddlBlock.SelectedValue;
+                        string room = txtRoom.Text.Trim();
+
+                        if (block.Length > 0 || room.Length > 0)
+                        {
+                            if (block.Length == 0 || room.Length == 0)
+                            {
+                                ShowFormError("Please select both Block and Room Number (or leave both empty).");
+                                return;
+                            }
+
+                            string roomError = StudentData.AssignRoom(con, tx, studentId, block, room);
+                            if (roomError != null)
+                            {
+                                ShowFormError(roomError);
+                                return;
+                            }
                         }
 
                         tx.Commit();
@@ -89,7 +116,7 @@ namespace HostelHub.Account
             {
                 // Abhi debugging ke liye, baad mein hata denge
                 lblMessage.CssClass = "msg error";
-                lblMessage.Text = "Registration failed: " + ex.Message;
+                lblMessage.Text = "Registration failed: " + (DbInitializer.IsReady ? ex.Message : "Database is not ready - " + DbInitializer.LastError);
             }
         }
     }

@@ -101,14 +101,14 @@
 
         <div class="form-grid">
             <div class="form-field">
-                <label for="<%= txtStudent.ClientID %>">Student Name</label>
+                <label for="<%= txtStudent.ClientID %>">Student Name or Enrollment No.</label>
                 <asp:TextBox ID="txtStudent" runat="server" CssClass="form-control"
-                    MaxLength="100" placeholder="Enter student name" />
+                    MaxLength="100" placeholder="Enter student name or enrollment number" />
             </div>
             <div class="form-field">
-                <label for="<%= txtRoom.ClientID %>">Room Number</label>
+                <label for="<%= txtRoom.ClientID %>">Room (auto)</label>
                 <asp:TextBox ID="txtRoom" runat="server" CssClass="form-control"
-                    MaxLength="30" placeholder="e.g. A-204" />
+                    MaxLength="30" placeholder="Filled from the student record" />
             </div>
             <div class="form-field">
                 <label for="<%= ddlCategory.ClientID %>">Category</label>
@@ -202,7 +202,7 @@
                                     <span class="avatar-sm"><%#: FirstLetter(Convert.ToString(Eval("Student"))) %></span>
                                     <%#: Eval("Student") %>
                                 </td>
-                                <td><%#: Eval("Room") %></td>
+                                <td><%#: HostelHub.Helpers.Ui.RoomLabel(Convert.ToString(Eval("Block")), Convert.ToString(Eval("RoomNumber"))) %></td>
                                 <td><%#: Eval("Category") %></td>
                                 <td><%#: Convert.ToDateTime(Eval("Date")).ToString("dd MMM yyyy") %></td>
                                 <td>

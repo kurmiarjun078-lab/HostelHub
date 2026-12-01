@@ -4,42 +4,111 @@
 
     <div class="crumb">Dashboard &rsaquo; <b>My Room</b></div>
 
-    <div class="panel mb-3">
-        <div class="room-hero">
-            <div>
-                <h2>Room A-204 <span class="cat mess" style="font-size:12px">4-Seater</span></h2>
-                <div class="page-sub" style="margin:6px 0 0"><i class="bi bi-geo-alt"></i> Block A • 2nd Floor • North Wing</div>
-            </div>
-            <div class="occ-box">
-                <div><b>3</b>Occupied</div>
-                <div class="blue"><b>1</b>Available</div>
-            </div>
-        </div>
-    </div>
+    <asp:Label ID="lblMessage" runat="server" EnableViewState="false"></asp:Label>
 
-    <div class="row g-3 mb-3">
-        <div class="col-lg-8">
-            <div class="panel h-100">
-                <div class="panel-head"><h5><i class="bi bi-diagram-3"></i> Room Layout</h5><a>Request Change</a></div>
-                <hr />
-                <div class="bed-grid">
-                    <div class="bed"><span class="no">Bed 1</span><i class="bi bi-hospital"></i><div class="who">Rahul Sharma</div><span class="st">Occupied</span></div>
-                    <div class="bed"><span class="no">Bed 2</span><i class="bi bi-hospital"></i><div class="who">Amit Kumar</div><span class="st">Occupied</span></div>
-                    <div class="bed you"><span class="you-tag"><i class="bi bi-person"></i> You</span><span class="no">Bed 3</span><i class="bi bi-hospital"></i><div class="who">Jay Patel</div><span class="st">Occupied</span></div>
-                    <div class="bed empty"><span class="no">Bed 4</span><i class="bi bi-hospital"></i><div class="who">Available</div><span class="st">Empty</span></div>
+    <asp:Panel ID="pnlNoRoom" runat="server" CssClass="panel mb-3" Visible="false">
+        <h5 class="fw-bold">No room assigned yet</h5>
+        <p class="page-sub" style="margin:6px 0 0">You have not been allotted a room. Please contact the hostel office, or send a room request below.</p>
+        <div style="margin-top:12px">
+            <asp:LinkButton ID="lnkRequestNoRoom" runat="server" CssClass="btn-sm-hh dark" CausesValidation="false" OnClick="lnkRequest_Click"><i class="bi bi-arrow-left-right"></i> Request a Room</asp:LinkButton>
+        </div>
+    </asp:Panel>
+
+    <asp:Panel ID="pnlRoom" runat="server" Visible="false">
+
+        <div class="panel mb-3">
+            <div class="room-hero">
+                <div>
+                    <h2>Room <%: RoomLabel %> <span class="cat mess" style="font-size:12px"><%: SeaterText %></span></h2>
+                    <div class="page-sub" style="margin:6px 0 0"><i class="bi bi-geo-alt"></i> <%: LocationText %></div>
+                </div>
+                <div class="occ-box">
+                    <div><b><%: OccupiedCount %></b>Occupied</div>
+                    <div class="blue"><b><%: AvailableCount %></b>Available</div>
                 </div>
             </div>
         </div>
-        <div class="col-lg-4">
-            <div class="panel h-100">
-                <div class="panel-head"><h5><i class="bi bi-people"></i> Roommates</h5></div>
-                <hr />
-                <div class="mate"><div class="ph">RS</div><div class="flex-grow-1"><div class="nm">Rahul Sharma</div><div class="sb">B.Tech CS • 2nd Year</div></div><i class="bi bi-chat-left-text"></i></div>
-                <div class="mate"><div class="ph">AK</div><div class="flex-grow-1"><div class="nm">Amit Kumar</div><div class="sb">BBA • 2nd Year</div></div><i class="bi bi-chat-left-text"></i></div>
-                <div class="mate-empty"><i class="bi bi-person-plus" style="font-size:22px"></i><div><b>Bed 4 is empty</b><div style="font-size:12px">Awaiting assignment</div></div></div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-lg-8">
+                <div class="panel h-100">
+                    <div class="panel-head"><h5><i class="bi bi-diagram-3"></i> Room Layout</h5>
+                        <asp:LinkButton ID="lnkRequest" runat="server" CausesValidation="false" OnClick="lnkRequest_Click">Request Change</asp:LinkButton>
+                    </div>
+                    <hr />
+                    <div class="bed-grid">
+                        <asp:Repeater ID="rptBeds" runat="server">
+                            <ItemTemplate>
+                                <div class='<%# Eval("Css") %>'>
+                                    <%# Convert.ToBoolean(Eval("IsMine")) ? "<span class=\"you-tag\"><i class=\"bi bi-person\"></i> You</span>" : "" %>
+                                    <span class="no">Bed <%#: Eval("BedNo") %></span><i class="bi bi-hospital"></i>
+                                    <div class="who"><%#: Eval("Who") %></div><span class="st"><%#: Eval("StatusText") %></span>
+                                </div>
+                            </ItemTemplate>
+                        </asp:Repeater>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="panel h-100">
+                    <div class="panel-head"><h5><i class="bi bi-people"></i> Roommates</h5></div>
+                    <hr />
+                    <asp:Repeater ID="rptMates" runat="server">
+                        <ItemTemplate>
+                            <div class="mate"><div class="ph"><%#: Eval("Initials") %></div><div class="flex-grow-1"><div class="nm"><%#: Eval("Name") %></div><div class="sb"><%#: Eval("Detail") %></div></div><i class="bi bi-chat-left-text"></i></div>
+                        </ItemTemplate>
+                    </asp:Repeater>
+                    <asp:Panel ID="pnlNoMates" runat="server" Visible="false">
+                        <div class="mate-empty"><i class="bi bi-person-plus" style="font-size:22px"></i><div><b>No roommates yet</b><div style="font-size:12px">You are the only one in this room</div></div></div>
+                    </asp:Panel>
+                    <asp:Panel ID="pnlEmptyBeds" runat="server" Visible="false">
+                        <div class="mate-empty"><i class="bi bi-person-plus" style="font-size:22px"></i><div><b><%: EmptyBedsText %></b><div style="font-size:12px">Awaiting assignment</div></div></div>
+                    </asp:Panel>
+                </div>
             </div>
         </div>
-    </div>
+
+    </asp:Panel>
+
+    <asp:Panel ID="pnlRequest" runat="server" CssClass="panel form-accent mb-3" Visible="false">
+        <h5 class="fw-bold">Room Change Request</h5>
+        <hr />
+        <div class="row g-3">
+            <div class="col-md-6 fgrp">
+                <label>Preferred Room</label>
+                <asp:DropDownList ID="ddlRequestedRoom" runat="server" CssClass="form-control-hh"></asp:DropDownList>
+            </div>
+            <div class="col-12 fgrp">
+                <label>Reason</label>
+                <asp:TextBox ID="txtReason" runat="server" TextMode="MultiLine" Rows="3" CssClass="form-control-hh" placeholder="Why do you want to change your room?"></asp:TextBox>
+                <asp:RequiredFieldValidator runat="server" ControlToValidate="txtReason" ValidationGroup="roomreq"
+                    Display="Dynamic" CssClass="field-error" Text="Required" ErrorMessage="Please enter a reason." />
+            </div>
+        </div>
+        <div class="text-end">
+            <asp:Button ID="btnCancelRequest" runat="server" Text="Cancel" CssClass="btn-sm-hh" CausesValidation="false" OnClick="btnCancelRequest_Click" />
+            <asp:Button ID="btnSubmitRequest" runat="server" Text="Submit Request" CssClass="btn-sm-hh blue" ValidationGroup="roomreq" OnClick="btnSubmitRequest_Click" />
+        </div>
+    </asp:Panel>
+
+    <asp:Panel ID="pnlRequests" runat="server" CssClass="table-card mb-3" Visible="false">
+        <div class="panel-head" style="padding:16px"><h5>My Room Requests</h5></div>
+        <table class="hh-table">
+            <thead><tr><th>Date</th><th>Requested Room</th><th>Reason</th><th>Status</th></tr></thead>
+            <tbody>
+                <asp:Repeater ID="rptRequests" runat="server">
+                    <ItemTemplate>
+                        <tr>
+                            <td><%#: Convert.ToDateTime(Eval("CreatedAt")).ToString("dd MMM yyyy") %></td>
+                            <td><%#: Eval("RoomText") %></td>
+                            <td><%#: Eval("Reason") %></td>
+                            <td><span class='status <%# RequestCss(Convert.ToString(Eval("Status"))) %>'><%#: Eval("Status") %></span></td>
+                        </tr>
+                    </ItemTemplate>
+                </asp:Repeater>
+            </tbody>
+        </table>
+    </asp:Panel>
 
     <div class="row g-3">
         <div class="col-lg-6">
@@ -49,8 +118,8 @@
                 <div class="fac-grid">
                     <div class="fac"><i class="bi bi-wifi"></i>High-Speed Wi-Fi</div>
                     <div class="fac"><i class="bi bi-fan"></i>Ceiling Fan</div>
-                    <div class="fac"><i class="bi bi-table"></i>Study Tables (4)</div>
-                    <div class="fac"><i class="bi bi-door-closed"></i>Wardrobes (4)</div>
+                    <div class="fac"><i class="bi bi-table"></i>Study Tables</div>
+                    <div class="fac"><i class="bi bi-door-closed"></i>Wardrobes</div>
                     <div class="fac"><i class="bi bi-plug"></i>Power Backup</div>
                     <div class="fac off"><i class="bi bi-snow"></i>AC (Not included)</div>
                 </div>

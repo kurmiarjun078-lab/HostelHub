@@ -25,6 +25,7 @@
                 <a class="menu-item" data-page="/Student/MyComplaints" href="~/Student/MyComplaints.aspx" runat="server"><i class="bi bi-exclamation-triangle"></i> Complaints</a>
                 <a class="menu-item" data-page="/Student/MessFeedback" href="~/Student/MessFeedback.aspx" runat="server"><i class="bi bi-star"></i> Mess Feedback</a>
                 <a class="menu-item" data-page="/Student/MessMenu" href="~/Student/MessMenu.aspx" runat="server"><i class="bi bi-cup-hot"></i> Mess Menu</a>
+                <a class="menu-item" data-page="/Student/Fees" href="~/Student/Fees.aspx" runat="server"><i class="bi bi-receipt"></i> My Fees</a>
                 <a class="menu-item" data-page="/Student/Notices" href="~/Student/Notices.aspx" runat="server"><i class="bi bi-megaphone"></i> Notices</a>
 
                 <a class="menu-item logout" href="~/Account/Logout.aspx" runat="server"><i class="bi bi-box-arrow-right"></i> Logout</a>

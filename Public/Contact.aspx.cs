@@ -39,7 +39,7 @@ namespace HostelHub.Public
             catch (Exception ex)
             {
                 // Abhi debugging ke liye, baad mein hata denge
-                Show("Could not send message: " + ex.Message, true);
+                Show("Could not send message: " + (DbInitializer.IsReady ? ex.Message : "Database is not ready - " + DbInitializer.LastError), true);
             }
         }
 

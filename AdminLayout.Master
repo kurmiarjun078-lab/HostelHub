@@ -24,6 +24,7 @@
                 <a class="menu-item" data-page="RoomManagement" href="~/Admin/RoomManagement.aspx" runat="server"><i class="bi bi-door-open"></i> Rooms Management</a>
                 <a class="menu-item" data-page="ComplaintManagement" href="~/Admin/ComplaintManagement.aspx" runat="server"><i class="bi bi-exclamation-triangle"></i> Complaints Management</a>
                 <a class="menu-item" data-page="MessManagement" href="~/Admin/MessManagement.aspx" runat="server"><i class="bi bi-cup-hot"></i> Mess Management</a>
+                <a class="menu-item" data-page="FeesManagement" href="~/Admin/FeesManagement.aspx" runat="server"><i class="bi bi-receipt"></i> Fees Management</a>
                 <a class="menu-item" data-page="NoticesManagement" href="~/Admin/NoticesManagement.aspx" runat="server"><i class="bi bi-megaphone"></i> Notices &amp; Announcements</a>
 
                 <a class="menu-item logout" href="~/Account/Logout.aspx" runat="server"><i class="bi bi-box-arrow-right"></i> Logout</a>

@@ -105,6 +105,7 @@
     <Content Include="Account\Register.aspx" />
     <Content Include="Admin\ComplaintManagement.aspx" />
     <Content Include="Admin\Dashboard.aspx" />
+    <Content Include="Admin\FeesManagement.aspx" />
     <Content Include="Admin\MessManagement.aspx" />
     <Content Include="Admin\NoticesManagement.aspx" />
     <Content Include="Admin\RoomManagement.aspx" />
@@ -128,6 +129,7 @@
     <Content Include="Content\Dashboard.css" />
     <Content Include="Content\Site.css" />
     <Content Include="favicon.ico" />
+    <Content Include="Default.aspx" />
     <Content Include="Global.asax" />
     <Content Include="Images\about-1.png" />
     <Content Include="Images\about.png" />
@@ -194,6 +196,7 @@
     <Content Include="Scripts\WebForms\WebUIValidation.js" />
     <Content Include="Site.Master" />
     <Content Include="Student\Dashboard.aspx" />
+    <Content Include="Student\Fees.aspx" />
     <Content Include="Student\MessFeedback.aspx" />
     <Content Include="Student\MessMenu.aspx" />
     <Content Include="Student\MyComplaints.aspx" />
@@ -241,6 +244,7 @@
     </Compile>
     <Compile Include="Admin\ComplaintManagement.aspx.cs">
       <DependentUpon>ComplaintManagement.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="Admin\ComplaintManagement.aspx.designer.cs">
       <DependentUpon>ComplaintManagement.aspx</DependentUpon>
@@ -252,26 +256,37 @@
     <Compile Include="Admin\Dashboard.aspx.designer.cs">
       <DependentUpon>Dashboard.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Admin\FeesManagement.aspx.cs">
+      <DependentUpon>FeesManagement.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\FeesManagement.aspx.designer.cs">
+      <DependentUpon>FeesManagement.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Admin\MessManagement.aspx.cs">
       <DependentUpon>MessManagement.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="Admin\MessManagement.aspx.designer.cs">
       <DependentUpon>MessManagement.aspx</DependentUpon>
     </Compile>
     <Compile Include="Admin\NoticesManagement.aspx.cs">
       <DependentUpon>NoticesManagement.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="Admin\NoticesManagement.aspx.designer.cs">
       <DependentUpon>NoticesManagement.aspx</DependentUpon>
     </Compile>
     <Compile Include="Admin\RoomManagement.aspx.cs">
       <DependentUpon>RoomManagement.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="Admin\RoomManagement.aspx.designer.cs">
       <DependentUpon>RoomManagement.aspx</DependentUpon>
     </Compile>
     <Compile Include="Admin\StudentManagement.aspx.cs">
       <DependentUpon>StudentManagement.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="Admin\StudentManagement.aspx.designer.cs">
       <DependentUpon>StudentManagement.aspx</DependentUpon>
@@ -281,9 +296,19 @@
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
+    <Compile Include="Default.aspx.cs">
+      <DependentUpon>Default.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Default.aspx.designer.cs">
+      <DependentUpon>Default.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Helpers\AuthHelper.cs" />
     <Compile Include="Helpers\Db.cs" />
+    <Compile Include="Helpers\DbInitializer.cs" />
     <Compile Include="Helpers\PasswordHelper.cs" />
+    <Compile Include="Helpers\StudentData.cs" />
+    <Compile Include="Helpers\Ui.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="PublicLayout.Master.cs">
       <DependentUpon>PublicLayout.Master</DependentUpon>
@@ -334,6 +359,13 @@
     <Compile Include="Student\Dashboard.aspx.designer.cs">
       <DependentUpon>Dashboard.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Student\Fees.aspx.cs">
+      <DependentUpon>Fees.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Student\Fees.aspx.designer.cs">
+      <DependentUpon>Fees.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Student\MessFeedback.aspx.cs">
       <DependentUpon>MessFeedback.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -379,6 +411,9 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Database\schema.sql" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

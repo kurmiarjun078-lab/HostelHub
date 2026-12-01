@@ -2,38 +2,51 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
 
+    <asp:Label ID="lblError" runat="server" EnableViewState="false"></asp:Label>
+
     <h1 class="page-title">Notices &amp; Announcements</h1>
     <p class="page-sub">Stay updated with the latest hostel information.</p>
 
     <div class="pills mb-4">
-        <span class="pill on">All</span><span class="pill">Important</span><span class="pill">Maintenance</span><span class="pill">Events</span>
+        <asp:Repeater ID="rptPills" runat="server" OnItemCommand="rptPills_ItemCommand">
+            <ItemTemplate>
+                <asp:LinkButton ID="btnPill" runat="server" CausesValidation="false"
+                    CssClass='<%# PillCss(Convert.ToString(Container.DataItem)) %>'
+                    CommandName="Filter" CommandArgument='<%# Container.DataItem %>'><%# Container.DataItem %></asp:LinkButton>
+            </ItemTemplate>
+        </asp:Repeater>
     </div>
 
     <div class="row g-3">
-        <div class="col-lg-4"><div class="notice-card">
-            <div class="top"><span class="tag important">Important</span><span><i class="bi bi-calendar"></i> Oct 24, 2024</span></div>
-            <h5>Mandatory Fire Drill</h5>
-            <p>A mandatory fire evacuation drill will be conducted for Blocks A and B. All residents must participate and…</p>
-            <a class="btn-grey">Read More</a>
-        </div></div>
-        <div class="col-lg-4"><div class="notice-card">
-            <div class="top"><span class="tag maintenance">Maintenance</span><span><i class="bi bi-calendar"></i> Oct 22, 2024</span></div>
-            <h5>Water Supply Interruption</h5>
-            <p>Due to scheduled maintenance of the primary overhead tanks, water supply to Block C will be suspended…</p>
-            <a class="btn-grey">Read More</a>
-        </div></div>
-        <div class="col-lg-4"><div class="notice-card">
-            <div class="top"><span class="tag events">Events</span><span><i class="bi bi-calendar"></i> Oct 20, 2024</span></div>
-            <h5>Annual Hostel Sports Meet</h5>
-            <p>Registrations are now open for the Annual Hostel Sports Meet. Events include Cricket, Football, Table…</p>
-            <a class="btn-grey">Read More</a>
-        </div></div>
-        <div class="col-lg-4"><div class="notice-card">
-            <div class="top"><span class="tag general">General</span><span><i class="bi bi-calendar"></i> Oct 18, 2024</span></div>
-            <h5>Mess Menu Update</h5>
-            <p>Based on recent feedback from the student committee, the mess menu for dinner has been revised starting…</p>
-            <a class="btn-grey">Read More</a>
-        </div></div>
+        <asp:Repeater ID="rptNotices" runat="server">
+            <ItemTemplate>
+                <div class="col-lg-4"><div class="notice-card">
+                    <div class="top"><span class='tag <%# HostelHub.Helpers.Ui.NoticeTagCss(Convert.ToString(Eval("Category"))) %>'><%#: Eval("Category") %></span><span><i class="bi bi-calendar"></i> <%#: Convert.ToDateTime(Eval("PublishDate")).ToString("MMM dd, yyyy") %></span></div>
+                    <h5><%#: Eval("Title") %></h5>
+                    <p class="notice-short"><%#: ShortText(Convert.ToString(Eval("Content")), 110) %></p>
+                    <p class="notice-full" style="display:none"><%#: Eval("Content") %></p>
+                    <a class="btn-grey" href="#" onclick="return toggleNotice(this);" style="display:<%# NeedsToggle(Convert.ToString(Eval("Content")), 110) ? "inline-block" : "none" %>">Read More</a>
+                </div></div>
+            </ItemTemplate>
+        </asp:Repeater>
     </div>
+
+    <asp:Panel ID="pnlNone" runat="server" Visible="false" CssClass="panel">
+        <p class="text-muted mb-0">No notices to show right now.</p>
+    </asp:Panel>
+
+    <script>
+// Read More / Show Less: poora notice dikhao ya chhota karo
+function toggleNotice(link) {
+    var card = link.parentNode;
+    var shortText = card.querySelector('.notice-short');
+    var fullText = card.querySelector('.notice-full');
+    var open = fullText.style.display !== 'none';
+    fullText.style.display = open ? 'none' : 'block';
+    shortText.style.display = open ? 'block' : 'none';
+    link.textContent = open ? 'Read More' : 'Show Less';
+    return false;
+}
+</script>
 
 </asp:Content>

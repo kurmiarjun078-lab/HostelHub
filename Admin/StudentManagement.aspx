@@ -87,8 +87,26 @@
                 <asp:TextBox ID="txtEnrollment" runat="server" CssClass="form-control" MaxLength="50" />
             </div>
             <div class="form-field">
+                <label for="<%= txtEmail.ClientID %>">Email</label>
+                <asp:TextBox ID="txtEmail" runat="server" CssClass="form-control" MaxLength="150" />
+            </div>
+            <div class="form-field">
+                <label for="<%= txtPhone.ClientID %>">Phone</label>
+                <asp:TextBox ID="txtPhone" runat="server" CssClass="form-control" MaxLength="10" />
+            </div>
+            <div class="form-field">
                 <label for="<%= txtDepartment.ClientID %>">Department</label>
                 <asp:TextBox ID="txtDepartment" runat="server" CssClass="form-control" MaxLength="100" />
+            </div>
+            <div class="form-field">
+                <label for="<%= ddlBlock.ClientID %>">Block</label>
+                <asp:DropDownList ID="ddlBlock" runat="server" CssClass="form-select">
+                    <asp:ListItem Value="">-- Not assigned --</asp:ListItem>
+                    <asp:ListItem Value="Block A">Block A</asp:ListItem>
+                    <asp:ListItem Value="Block B">Block B</asp:ListItem>
+                    <asp:ListItem Value="Block C">Block C</asp:ListItem>
+                    <asp:ListItem Value="Block D">Block D</asp:ListItem>
+                </asp:DropDownList>
             </div>
             <div class="form-field">
                 <label for="<%= txtRoom.ClientID %>">Room No.</label>
@@ -102,6 +120,8 @@
                 </asp:DropDownList>
             </div>
         </div>
+
+        <div class="text-muted" style="margin-top:10px;font-size:13px">New students get the default password <b>Student@123</b> (they can be told to keep it safe).</div>
 
         <div class="form-actions">
             <asp:Button ID="btnSaveStudent" runat="server" Text="Save Student"
@@ -152,7 +172,7 @@
                             <td><strong><%#: Eval("Name") %></strong></td>
                             <td><%#: Eval("Enrollment") %></td>
                             <td><%#: Eval("Department") %></td>
-                            <td><%#: Eval("Room") %></td>
+                            <td><%#: HostelHub.Helpers.Ui.RoomLabel(Convert.ToString(Eval("Block")), Convert.ToString(Eval("RoomNumber"))) %></td>
                             <td>
                                 <span class='status-badge <%# Convert.ToString(Eval("Status")) == "Active" ? "status-active" : "status-inactive" %>'>
                                     <%#: Eval("Status") %>
